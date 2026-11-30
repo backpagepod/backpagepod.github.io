@@ -72,3 +72,7 @@ James Bond: I prefer the '53 myself...
 ### Is the theme song For Your Ears Only or should they Try Another Day?
 - the main Bond theme is the one here
 - not Three Blind Mice or Underneath the Mango Tree
+
+## Scores
+### Samuel
+- 3.5 stars
