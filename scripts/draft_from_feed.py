@@ -207,7 +207,7 @@ def build_post(kind: str, num: int, rest: str, title: str, day: date, link: str,
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--feed", default=str(ROOT / "patreon-feed.xml"), help="saved Patreon RSS file")
+    ap.add_argument("--feed", default=str(ROOT / "backpagepod.xml"), help="saved Patreon RSS file")
     ap.add_argument("--since", type=date.fromisoformat,
                     help="only posts on or after this date (default: day after the newest existing post)")
     ap.add_argument("--write", action="store_true", help="create the folders (default is a dry run)")
