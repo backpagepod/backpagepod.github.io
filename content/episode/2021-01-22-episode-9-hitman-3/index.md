@@ -6,6 +6,12 @@ summary: We've both played a lot of Hitman 3.
 tags:
 - Regular
 title: 'Episode 9: Hitman 3 and the 10 best Hitman levels'
+cover: 
+  image: spotify.jpeg
+  hidden: false
+  hiddenInList: false
+  hiddenInSingle: false
+  relative: true
 ---
 
 [Play Episode](https://shows.acast.com/the-back-page-a-video-games-podcast/episodes/6249ec71be92a6001320e9d1)
