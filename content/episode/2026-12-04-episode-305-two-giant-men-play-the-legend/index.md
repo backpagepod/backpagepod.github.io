@@ -21,6 +21,16 @@ cover:
 > Then: Matthew Castle's Beast Flute.
 
 {{<figure 
+    src="shards.jpeg"
+    alt="Shards"
+    caption="Image Credit: Rorchord"
+>}}
+{{<figure 
+    src="beast-flute.jpeg"
+    alt="Flute"
+    caption="Image Credit: JackyBoy34"
+>}}
+{{<figure 
     src="caine.jpeg"
     alt="Caine"
 >}}
