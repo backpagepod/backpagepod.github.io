@@ -7,6 +7,12 @@ tags:
 - Regular
 - WWBP
 title: "Episode 306: What We've Been Playing (Monomoon, Dawn of War 4, Funeral for the Sun, Mina the Hollower, Rayman Legends Retold, Final Fantasy Resonance, Silver Pines, Kingdom Hearts)"
+cover: 
+  image: shu.png
+  hidden: false
+  hiddenInList: false
+  hiddenInSingle: false
+  relative: true
 ---
 
 [Play Episode](https://www.patreon.com/backpagepod/posts/episode-306-what-178116692)
