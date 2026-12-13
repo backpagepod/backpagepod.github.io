@@ -2,7 +2,6 @@
 categories:
 - Episode
 date: "2026-12-13T09:00:00Z"
-draft: true
 summary: "Thanks for bearing with us on this late pod!"
 tags:
 - Regular
