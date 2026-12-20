@@ -78,3 +78,13 @@ cover:
 | Dragon Quest VII Reimagined | Onimusha: Way of the Sword |
 | Control Resonant | Resident Evil Requiem | 
 | The Duskbloods | Marvel's Wolverine |
+
+### Results
+
+| Samuel (345) | Matthew (347) |
+|---|---|
+| Forza Horizon 6 (92) | Grand Theft Auto VI (98) |
+| Saros (87) | Fable (2027) (N/A) |
+| Dragon Quest VII Reimagined (83) | Onimusha: Way of the Sword (85) |
+| Control Resonant (83) | Resident Evil Requiem (89) |
+| The Duskbloods (N/A) | Marvel's Wolverine (75) 
