@@ -2,7 +2,6 @@
 categories:
 - Episode
 date: "2026-12-21T09:00:00Z"
-draft: true
 summary: "The second of our three GTA 6 pods."
 tags:
 - XL
