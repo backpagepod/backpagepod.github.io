@@ -39,7 +39,9 @@ cover:
     src="simpsons-2026-part4.webp" 
     alt="Simpsons Games"
     caption="Image Credit: Bjorn, Dynamic Calories, Oolong, smithstocking, Dynamic Calories, SAFC_Jack91, Cool4you, jaybeedee (not mint), RyanPlugs, Bjorn" >}}
-
+{{<figure 
+    src="queens-domain.jpeg" 
+    alt="Queen's Domain">}}
 {{<figure 
     src="salmon.webp" 
     alt="Salmon"

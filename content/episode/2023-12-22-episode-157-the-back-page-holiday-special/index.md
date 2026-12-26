@@ -7,6 +7,7 @@ summary: A fun holiday special to see out the year – featuring special guests,
 tags:
 - Regular
 - Mailbag
+- GOTY
 title: 'Episode 157: The Back Page Holiday Special 2023'
 cover: 
   image: alien-predator-kittens.jpeg
