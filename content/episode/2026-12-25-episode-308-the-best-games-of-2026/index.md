@@ -76,6 +76,10 @@ cover:
 - Zero Parades: For Dead Spies
 - TR-49
 
+{{<figure 
+    src="deep-space.jpeg" 
+    alt="Deep Space" >}}
+
 ### Samuel
 - Dicevaders
 - Warhammer 40,000: Dawn Of War IV
