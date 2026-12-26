@@ -245,7 +245,7 @@ cover:
 - Big Walk
 
 ### Jay Baylis
-- Denshattack
+- Denshattack!
 
 ### Dave Scarborough
 - Queen's Domain
