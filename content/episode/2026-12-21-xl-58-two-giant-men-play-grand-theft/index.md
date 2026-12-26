@@ -13,6 +13,7 @@ cover:
   hiddenInList: false
   hiddenInSingle: false
   relative: true
+  caption: "Image Credit: Rorchord"
 ---
 
 [Play Episode](https://www.patreon.com/backpagepod/posts/xl-episode-58-6-178875992)

@@ -14,6 +14,7 @@ cover:
   hiddenInList: false
   hiddenInSingle: false
   relative: true
+  caption: "Image Credit: Katharine Castle"
 ---
 
 [Play Episode](https://www.patreon.com/backpagepod/posts/episode-308-best-179141393)
