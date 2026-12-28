@@ -49,6 +49,9 @@ USER_AGENT = "backpagepod-game-names/1.0 (https://www.backpagepod.co.uk; fansite
 SEARCH_LIMIT = 8      # results taken from each of the two searches
 ACCEPT_SCORE = 0.8    # a page has to match the name at least this well
 MAX_OPTIONS = 4       # most alternatives to join with " OR "
+PAUSE = 0.5           # seconds to wait before every request
+RETRY_WAITS = (2, 5, 10, 20)  # seconds to wait before each retry if Wikipedia is busy
+MAX_WAIT = 60         # longest wait to accept if Wikipedia asks for one
 
 ROMAN = {
     "i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7",
@@ -76,6 +79,8 @@ OTHER_REGION = re.compile(
     r"\b(Japan|Japanese|North America|North American|United States|US|Americas|Asia|"
     r"Korea|China|Western|the West|internationally|outside)\b"
 )
+# API errors that are worth retrying.
+BUSY = re.compile(r"too.busy|ratelimited|maxlag|readonly|internal_api_error|try again", re.I)
 NOT_A_TITLE = re.compile(r"abbreviat|shortened|stylized|stylised|simply|subtitled|acronym", re.I)
 END_OF_NAMES = re.compile(r"\b(?:is|was|are|were)\s+(?:an?|the|one)\b")
 
@@ -89,25 +94,43 @@ class LookupFailed(Exception):
 
 # --------------------------------------------------------------------------- Wikipedia
 
+def retry_after(error: Exception) -> float:
+    """Seconds Wikipedia asked us to wait, or 0 if it didn't say."""
+    if isinstance(error, urllib.error.HTTPError):
+        value = error.headers.get("Retry-After", "")
+        if value.isdigit():
+            return min(int(value), MAX_WAIT)
+    return 0
+
+
 def api(params: dict[str, str]) -> dict:
-    """One call to the Wikipedia API, with a single retry."""
+    """One call to the Wikipedia API, waiting longer before each retry if it is busy."""
     query = {"action": "query", "format": "json", "formatversion": "2", **params}
     request = urllib.request.Request(
         API + "?" + urllib.parse.urlencode(query), headers={"User-Agent": USER_AGENT}
     )
-    last_error: Exception | None = None
-    for attempt in range(2):
+    for wait in (*RETRY_WAITS, None):
+        time.sleep(PAUSE)
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 data = json.load(response)
-            if "error" in data:
-                raise LookupFailed(data["error"].get("info", "Wikipedia API error"))
-            time.sleep(0.1)  # be polite
-            return data
+            if "error" not in data:
+                return data
+            code, reason = data["error"].get("code", ""), data["error"].get("info", "Wikipedia API error")
+            if not BUSY.search(f"{code} {reason}"):
+                raise LookupFailed(reason)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
-            last_error = error
-            time.sleep(1 + attempt)
-    raise LookupFailed(str(last_error))
+            reason = str(error)
+            # Errors such as 403 or 404 won't fix themselves; 429 means "slow down".
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429:
+                raise LookupFailed(reason) from error
+            if wait is not None:
+                wait = max(wait, retry_after(error))
+        if wait is None:
+            raise LookupFailed(reason)
+        print(f"Wikipedia: {reason} Retrying in {wait}s...", file=sys.stderr)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def search(text: str) -> list[dict]:
