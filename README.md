@@ -28,6 +28,16 @@ A [blog](https://www.backpagepod.co.uk) to compile episode summaries for the Bac
    uv sync
    ```
 
+### Docker sandbox
+
+To use Claude Code in a Docker sandbox, run this once inside each new sandbox. It installs Linux versions of Hugo and Python, and leaves the Mac's `scripts/.venv` alone:
+
+```sh
+bash scripts/sandbox_setup.sh
+```
+
+After upgrading Hugo on the Mac, change `HUGO_VERSION` in that script to match and run it again. The name scripts also need the sandbox to be allowed to reach `en.wikipedia.org`.
+
 ### Running
 
 From the root directory:

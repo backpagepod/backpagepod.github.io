@@ -44,10 +44,13 @@ GitHub Actions (`.github/workflows/hugo.yaml`) pins its own Hugo version, which 
 
 ### In a Docker sandbox (Linux)
 
-- `scripts/.venv` was created on macOS. Don't run `uv sync` or a plain `uv run` against it, because that could replace it. Use `python3 scripts/<name>.py`, or keep a separate environment by setting `UV_PROJECT_ENVIRONMENT=/tmp/backpage-venv`.
+- `bash scripts/sandbox_setup.sh` installs Hugo and Python. Run it once in a new sandbox; it is safe to rerun. After that, the commands above work as written.
+- `scripts/.venv` belongs to macOS, so never let uv replace it. The setup script points `UV_PROJECT_ENVIRONMENT` at a folder outside the repo; check that it is set before running `uv`.
+- The Hugo version is set in `scripts/sandbox_setup.sh` and should match my Mac's. Ask me before changing it.
+- I run `hugo server` on my Mac, which picks up edits made here. Use Hugo in the sandbox to check builds.
 - `pbpaste` and `pbcopy` don't exist. Use arguments, stdin or `-f`.
 - The name scripts need access to `en.wikipedia.org`. `(LOOKUP FAILED)` means Wikipedia couldn't be reached. If that happens, tell me the names still need checking; don't treat them as verified.
-- If `hugo` isn't installed, say the build is unchecked.
+- If `hugo` can't be installed, say the build is unchecked.
 
 ## Episode posts
 
