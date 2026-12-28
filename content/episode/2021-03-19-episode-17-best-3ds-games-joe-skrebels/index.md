@@ -8,6 +8,13 @@ tags:
 - Special Guest
 - Regular
 title: 'Episode 17: The Best Nintendo 3DS Games (with Joe Skrebels)'
+cover: 
+  image: animal-crossing.png
+  hidden: false
+  hiddenInList: false
+  hiddenInSingle: false
+  relative: true
+  caption: "Image Credit: Katharine Castle"
 ---
 
 [Play Episode](https://shows.acast.com/the-back-page-a-video-games-podcast/episodes/6249ec71be92a6001320e9c9)

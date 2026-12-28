@@ -8,7 +8,7 @@ tags:
 - Regular
 title: 'Episode 6: The Best Games of 2020'
 cover: 
-  image: animal-crossing.png
+  image: baldur.jpeg
   hidden: false
   hiddenInList: false
   hiddenInSingle: false
