@@ -196,3 +196,26 @@ cover:
 - Conclave
 - Scavengers Reign
 - X-Men '97
+
+## Guests ringing the doorbell
+
+### Jay Baylis
+- Balatro
+
+### Caspian Whistler
+- Sonic X Shadow Generations
+
+### Andy Kelly
+- Indiana Jones and the Great Circle
+
+### Jeremy Peel
+- Wild Bastards
+
+### James Mielke
+- Dragon Quest XI: Echoes of an Elusive Age
+
+### Dave Scarborough
+- V Rising
+
+### Alex Wiltshire
+- Indiana Jones and the Great Circle

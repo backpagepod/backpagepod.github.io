@@ -24,7 +24,7 @@ cover:
 
 - Assassin's Creed Black Flag Resynced
 - Star Fox (2026)
-- Rhythm Heaven Groove
+- Rhythm Paradise Groove
 - Duskfade
 - Super Scram Kitty
 - Virtue and a Sledgehammer
