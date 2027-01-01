@@ -23,6 +23,13 @@ How a name is chosen:
     is preferred to that.
   - "(TV series)" in a page title is dropped, but a year is kept:
     Battlestar Galactica (2004 TV series) -> Battlestar Galactica (2004)
+  - A year at the end of your input, "Scrubs (2026)", isn't part of the name. It is the year
+    the programme started, and picks between programmes with the same name. If none has
+    exactly that year, one from the year before or after is accepted. The output always has
+    Wikipedia's form, so the year you typed is dropped if the page title has none.
+  - A season at the end of your input ("Season 6", "Series 2", "Seasons 1-3") is set aside
+    while the programme is looked up, then put back as you typed it. Whether that season
+    exists isn't checked. A year goes before it: Scrubs (2026) Season 1
   - If several pages or names fit equally well, they are all given, joined with " OR ":
     Battlestar Galactica (1978) OR Battlestar Galactica (2004)
     Where the page titles tell them apart by something other than a year, that is kept:
@@ -99,6 +106,16 @@ OTHER_REGION = re.compile(
 BUSY = re.compile(r"too.busy|ratelimited|maxlag|readonly|internal_api_error|try again", re.I)
 NOT_A_TITLE = re.compile(r"abbreviat|shortened|stylized|stylised|simply|subtitled|acronym", re.I)
 END_OF_NAMES = re.compile(r"\b(?:is|was|are|were)\s+(?:an?|the|one)\b")
+
+# A season typed after the name: "Slow Horses Season 6", "The White Lotus: Season 2".
+TYPED_SEASON = re.compile(
+    r"^(.*?[^\s:,-])([\s:,-]*\s(?:season|series)s?\s+"
+    r"(?:\d+(?:\s*(?:-|–|&|and|to)\s*\d+)?|one|two|three|four|five|six|seven|eight|nine|ten))$",
+    re.I,
+)
+# A year typed after the name: "Scrubs (2026)" or "Scrubs (2026 TV series)".
+TYPED_YEAR = re.compile(r"^(.*\S)\s*\(((?:19|20)\d\d)(?:\s+(?:(?:tv|television)\s+)?(?:series|miniseries|programme|program|show))?\)$", re.I)
+LEAD_YEAR = re.compile(r"\b(?:is|was|are) an? (?:[\w-]+ ){0,3}?((?:19|20)\d\d)\b")
 
 LIST_MARKER = re.compile(r"^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$")
 SKIP_LINE = re.compile(r"^\s*(```|~~~|#|$)")
@@ -220,6 +237,37 @@ def split_title(title: str) -> tuple[str, str, str]:
     return found.group(1), (f" ({year.group(0)})" if year else ""), extra
 
 
+def split_typed_season(name: str) -> tuple[str, str]:
+    """'Slow Horses Season 6' -> ('Slow Horses', ' Season 6'); 'Lanterns' -> ('Lanterns', '')."""
+    found = TYPED_SEASON.match(name)
+    return (found.group(1), found.group(2)) if found else (name, "")
+
+
+def split_typed_year(name: str) -> tuple[str, int | None]:
+    """'Scrubs (2026)' -> ('Scrubs', 2026); 'Space: 1999' -> ('Space: 1999', None)."""
+    found = TYPED_YEAR.match(name)
+    return (found.group(1), int(found.group(2))) if found else (name, None)
+
+
+def page_year(title: str, description: str, lead_text: str) -> int | None:
+    """The year a programme started, from the page title, short description or first sentence."""
+    suffix = split_title(title)[1]
+    found = re.search(r"\b((?:19|20)\d\d)\b", suffix) or re.search(r"\b((?:19|20)\d\d)\b", description)
+    found = found or LEAD_YEAR.search(lead_text)
+    return int(found.group(1)) if found else None
+
+
+def year_gap(wanted: int | None, actual: int | None) -> int | None:
+    """0 for the right year (or none asked for), 1 for a year out, 2 if the page's year
+    isn't known, or None if it is a different programme."""
+    if wanted is None:
+        return 0
+    if actual is None:
+        return 2
+    gap = abs(wanted - actual)
+    return gap if gap <= 1 else None
+
+
 def strip_tags(fragment: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", fragment)))
 
@@ -304,13 +352,15 @@ def display_names(title: str, paragraph: str) -> tuple[list[str], list[str], str
 
 def canonical(name: str, verbose: bool = False) -> str:
     """The canonical form of one TV programme name, or the name with ' (NOT FOUND)'."""
-    query = tokens(name)
+    programme, season = split_typed_season(name)
+    base, year = split_typed_year(programme)
+    query = tokens(base)
     if not query:
         return name
 
     order: list[int] = []
     via_redirect: dict[int, list[str]] = {}
-    for text in (name, f"{name} TV series"):
+    for text in (f"{base} {year} TV series" if year else base, f"{base} TV series"):
         for position, hit in enumerate(search(text)):
             if hit["pageid"] not in order:
                 order.append(hit["pageid"])
@@ -329,22 +379,32 @@ def canonical(name: str, verbose: bool = False) -> str:
         kind = page_kind(page["description"], strip_tags(paragraph), page["title"])
         if kind is None:
             continue
+        gap = year_gap(year, page_year(page["title"], page["description"], strip_tags(paragraph)))
+        if year and kind == "series":
+            gap = None                                # a whole series has no single year
         shown, known, extra = display_names(page["title"], paragraph)
         score = max(match_score(query, n) for n in known)
         redirects = page["redirects"] + via_redirect.get(pageid, [])
         score = max([score] + [match_score(query, r, exact_only=True) for r in redirects])
-        candidates.append({"score": score, "film": kind == "tv", "rank": rank, "shown": shown, "extra": extra, "title": page["title"]})
+        candidates.append({
+            "score": score, "gap": gap, "film": kind == "tv", "rank": rank,
+            "shown": shown, "extra": extra, "title": page["title"],
+        })
 
-    candidates = [c for c in candidates if c["score"] >= ACCEPT_SCORE]
+    matches = [c for c in candidates if c["score"] >= ACCEPT_SCORE]
+    candidates = [c for c in matches if c["gap"] is not None]   # None: started in a different year
     if not candidates:
         return f"{name} (NOT FOUND)"
-    # Best score first; a programme beats a franchise page with the same score; then search order.
-    candidates.sort(key=lambda c: (-c["score"], not c["film"], c["rank"]))
+    # Best score first; then the closest year, if one was typed; a programme beats a franchise
+    # page with the same score; then search order.
+    candidates.sort(key=lambda c: (-c["score"], c["gap"], not c["film"], c["rank"]))
     best = candidates[0]
-    chosen = [c for c in candidates if c["score"] == best["score"] and c["film"] == best["film"]]
+    chosen = [c for c in candidates if all(c[k] == best[k] for k in ("score", "gap", "film"))]
 
-    # If two pages would print the same name, tell them apart by the title qualifier.
-    printed = [shown for c in chosen for shown in dict.fromkeys(c["shown"])]
+    # If two pages would print the same name, tell them apart by the title qualifier. Pages
+    # ruled out by a typed year still count: The Office (2005) -> The Office (American).
+    rivals = [c for c in matches if c["score"] == best["score"] and c["film"] == best["film"]]
+    printed = [shown for c in rivals for shown in dict.fromkeys(c["shown"])]
     options: list[str] = []
     for candidate in chosen:
         for shown in candidate["shown"]:
@@ -355,7 +415,7 @@ def canonical(name: str, verbose: bool = False) -> str:
     if verbose:
         pages = ", ".join(f"[[{c['title']}]]" for c in chosen)
         print(f"{name!r}: {pages} (match {best['score']:.2f})", file=sys.stderr)
-    return " OR ".join(options[:MAX_OPTIONS])
+    return " OR ".join(option + season for option in options[:MAX_OPTIONS])
 
 
 # ------------------------------------------------------------------------------- lists

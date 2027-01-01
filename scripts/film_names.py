@@ -22,6 +22,11 @@ How a name is chosen:
     is preferred to that.
   - "(film)" in a page title is dropped, but a year is kept:
     Resident Evil (2026 film) -> Resident Evil (2026)
+  - A year at the end of your input, "Tony (2026)" or "Tony (2026 film)", isn't part of
+    the name. It picks between films with the same name. If no film has exactly that
+    year, one from the year before or after is accepted, because Wikipedia may go by a
+    festival premiere. The output always has Wikipedia's form, so the year you typed is
+    dropped if the page title has none: Primetime (2026) -> Primetime
   - If several pages or names fit equally well, they are all given, joined with " OR ":
     Dune (1984) OR Dune (2021)
   - If nothing fits, the original name is kept with " (NOT FOUND)" added. If Wikipedia
@@ -83,6 +88,10 @@ OTHER_REGION = re.compile(
 BUSY = re.compile(r"too.busy|ratelimited|maxlag|readonly|internal_api_error|try again", re.I)
 NOT_A_TITLE = re.compile(r"abbreviat|shortened|stylized|stylised|simply|subtitled|acronym", re.I)
 END_OF_NAMES = re.compile(r"\b(?:is|was|are|were)\s+(?:an?|the|one)\b")
+
+# A year typed after the name: "Tony (2026)" or "Tony (2026 film)".
+TYPED_YEAR = re.compile(r"^(.*\S)\s*\(((?:19|20)\d\d)(?:\s+(?:film|movie))?\)$", re.I)
+LEAD_YEAR = re.compile(r"\b(?:is|was|are) an? (?:[\w-]+ ){0,3}?((?:19|20)\d\d)\b")
 
 LIST_MARKER = re.compile(r"^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$")
 SKIP_LINE = re.compile(r"^\s*(```|~~~|#|$)")
@@ -202,6 +211,31 @@ def split_title(title: str) -> tuple[str, str]:
     return found.group(1), f" ({year.group(0)})" if year else ""
 
 
+def split_typed_year(name: str) -> tuple[str, int | None]:
+    """'Tony (2026)' -> ('Tony', 2026); 'Blade Runner 2049' -> ('Blade Runner 2049', None)."""
+    found = TYPED_YEAR.match(name)
+    return (found.group(1), int(found.group(2))) if found else (name, None)
+
+
+def page_year(title: str, description: str, lead_text: str) -> int | None:
+    """The film's year, from the page title, short description or first sentence."""
+    suffix = split_title(title)[1]
+    found = re.search(r"\b((?:19|20)\d\d)\b", suffix) or re.search(r"\b((?:19|20)\d\d)\b", description)
+    found = found or LEAD_YEAR.search(lead_text)
+    return int(found.group(1)) if found else None
+
+
+def year_gap(wanted: int | None, actual: int | None) -> int | None:
+    """0 for the right year (or none asked for), 1 for a year out, 2 if the page's year
+    isn't known, or None if it is a different film."""
+    if wanted is None:
+        return 0
+    if actual is None:
+        return 2
+    gap = abs(wanted - actual)
+    return gap if gap <= 1 else None
+
+
 def strip_tags(fragment: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", fragment)))
 
@@ -284,13 +318,14 @@ def display_names(title: str, paragraph: str) -> tuple[list[str], list[str]]:
 
 def canonical(name: str, verbose: bool = False) -> str:
     """The canonical form of one film name, or the name with ' (NOT FOUND)'."""
-    query = tokens(name)
+    base, year = split_typed_year(name)
+    query = tokens(base)
     if not query:
         return name
 
     order: list[int] = []
     via_redirect: dict[int, list[str]] = {}
-    for text in (name, f"{name} film"):
+    for text in (f"{base} {year} film" if year else name, f"{base} film"):
         for position, hit in enumerate(search(text)):
             if hit["pageid"] not in order:
                 order.append(hit["pageid"])
@@ -309,19 +344,28 @@ def canonical(name: str, verbose: bool = False) -> str:
         kind = page_kind(page["description"], strip_tags(paragraph), page["title"])
         if kind is None:
             continue
+        gap = year_gap(year, page_year(page["title"], page["description"], strip_tags(paragraph)))
+        if year and kind == "series":
+            gap = None                                # a whole series has no single year
+        if gap is None:
+            continue
         shown, known = display_names(page["title"], paragraph)
         score = max(match_score(query, n) for n in known)
         redirects = page["redirects"] + via_redirect.get(pageid, [])
         score = max([score] + [match_score(query, r, exact_only=True) for r in redirects])
-        candidates.append({"score": score, "film": kind == "film", "rank": rank, "shown": shown, "title": page["title"]})
+        candidates.append({
+            "score": score, "gap": gap, "film": kind == "film", "rank": rank,
+            "shown": shown, "title": page["title"],
+        })
 
     candidates = [c for c in candidates if c["score"] >= ACCEPT_SCORE]
     if not candidates:
         return f"{name} (NOT FOUND)"
-    # Best score first; a film beats a series page with the same score; then search order.
-    candidates.sort(key=lambda c: (-c["score"], not c["film"], c["rank"]))
+    # Best score first; then the closest year, if one was typed; a film beats a series page
+    # with the same score; then search order.
+    candidates.sort(key=lambda c: (-c["score"], c["gap"], not c["film"], c["rank"]))
     best = candidates[0]
-    chosen = [c for c in candidates if c["score"] == best["score"] and c["film"] == best["film"]]
+    chosen = [c for c in candidates if all(c[k] == best[k] for k in ("score", "gap", "film"))]
 
     options: list[str] = []
     for candidate in chosen:
